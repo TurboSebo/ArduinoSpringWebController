@@ -26,10 +26,14 @@ public class UserAccount {
     }
 
     public UserAccount(String username, String password, AuthenticationService.Role role) {
+        this(username, password, role, false);
+    }
+
+    public UserAccount(String username, String password, AuthenticationService.Role role, boolean mustChangePassword) {
         this.username = username;
         this.passwordHash = password;
         this.role = role;
-        this.mustChangePassword = false;
+        this.mustChangePassword = mustChangePassword;
         this.blocked = false;
     }
 
