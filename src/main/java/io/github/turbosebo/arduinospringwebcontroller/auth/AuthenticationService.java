@@ -1,5 +1,7 @@
 package io.github.turbosebo.arduinospringwebcontroller.auth;
 
+import java.util.List;
+
 /**
  * Kontrakt przyszłej obsługi logowania i kont.
  *
@@ -25,6 +27,10 @@ public interface AuthenticationService {
         ADMINISTRATOR,
         USER
     }
+
+    void unblockUser(long accountId);
+
+    List<Account> listUsers();
 
     record Account(long id, String username, Role role, boolean blocked, boolean mustChangePassword) {
     }
