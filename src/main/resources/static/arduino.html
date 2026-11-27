@@ -15,7 +15,13 @@
             <h1>Arduino Control Center</h1>
             <p class="subtitle">Zarządzaj połączeniem i steruj urządzeniem z poziomu przeglądarki.</p>
         </div>
-        <div class="connection-badge"><span id="statusDot" class="dot"></span><span id="statusText">Sprawdzanie statusu…</span></div>
+        <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div class="connection-badge"><span id="statusDot" class="dot"></span><span id="statusText">Sprawdzanie statusu…</span></div>
+            <div class="actions" style="margin-top: 0;">
+                <a id="adminLink" class="button secondary" href="/admin.html" style="display: none;">Panel admina</a>
+                <button id="logoutButton" class="danger" type="button">Wyloguj</button>
+            </div>
+        </div>
     </header>
 
     <div class="grid">

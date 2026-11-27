@@ -1,6 +1,29 @@
-document.getElementById("loginForm").addEventListener("submit", (event) => {
+document.getElementById("loginForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     const message = document.getElementById("loginMessage");
-    message.textContent = "Logowanie nie jest jeszcze dostępne — dodaj implementację serwisu uwierzytelniania.";
-    message.className = "message error";
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value;
+
+    message.textContent = "Logowanie…";
+    message.className = "message";
+
+    try {
+        const res = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+            message.textContent = data.message || "Błąd logowania.";
+            message.className = "message error";
+            return;
+        }
+
+        window.location.href = data.mustChangePassword ? "/change-password.html" : "/arduino.html";
+    } catch {
+        message.textContent = "Brak połączenia z serwerem.";
+        message.className = "message error";
+    }
 });

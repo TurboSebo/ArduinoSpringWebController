@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Administratora | Arduino Control Center</title>
+    <link rel="stylesheet" href="/styles.css">
+    <style>
+        .users-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        .users-table th, .users-table td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+        .users-table th { color: var(--muted); font-size: 0.85rem; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
+        .form-row input { width: 100%; padding: 10px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; font: inherit; }
+        @media (max-width: 760px) { .form-row { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<main class="shell">
+    <header>
+        <div>
+            <div class="eyebrow">FESG · Administracja</div>
+            <h1>Zarządzanie użytkownikami</h1>
+            <p class="subtitle">Twórz konta, blokuj dostęp i resetuj hasła tymczasowe.</p>
+        </div>
+        <div class="actions">
+            <a class="button secondary" href="/arduino.html">Panel Arduino</a>
+            <button id="logoutButton" class="danger" type="button">Wyloguj</button>
+        </div>
+    </header>
+
+    <section class="card" style="margin-bottom: 18px;">
+        <h2>Nowy użytkownik</h2>
+        <form id="createUserForm" class="form-row">
+            <div>
+                <label for="newUsername">Login</label>
+                <input id="newUsername" type="text" minlength="3" required>
+            </div>
+            <div>
+                <label for="initialPassword">Hasło początkowe (tymczasowe)</label>
+                <input id="initialPassword" type="password" minlength="8" required>
+            </div>
+            <button type="submit">Utwórz konto</button>
+        </form>
+        <div id="adminMessage" class="message" aria-live="polite"></div>
+    </section>
+
+    <section class="card">
+        <h2>Lista kont</h2>
+        <table class="users-table">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Login</th>
+                <th>Rola</th>
+                <th>Status</th>
+                <th>Akcje</th>
+            </tr>
+            </thead>
+            <tbody id="usersBody"></tbody>
+        </table>
+    </section>
+</main>
+<script>
+    const usersBody = document.getElementById("usersBody");
+    const adminMessage = document.getElementById("adminMessage");
+
+    function setMessage(text, type = "") {
+        adminMessage.textContent = text;
+        adminMessage.className = type ? `message ${type}` : "message";
+    }
+
+    async function loadUsers() {
+        const res = await fetch("/api/admin/users");
+        if (res.status === 401) { window.location.href = "/"; return; }
+        if (res.status === 403) { window.location.href = "/arduino.html"; return; }
+
+        const users = await res.json();
+        usersBody.innerHTML = "";
+
+        users.forEach((user) => {
+            const tr = document.createElement("tr");
+
+            const statusText = user.blocked
+                ? "Zablokowane"
+                : (user.mustChangePassword ? "Wymagana zmiana hasła" : "Aktywne");
+
+            [user.id, user.username, user.role, statusText].forEach((val) => {
+                const td = document.createElement("td");
+                td.textContent = val;
+                tr.appendChild(td);
+            });
+
+            const actionsTd = document.createElement("td");
+            if (user.role !== "ADMINISTRATOR") {
+                const wrap = document.createElement("div");
+                wrap.className = "actions";
+                wrap.style.marginTop = "0";
+
+                const toggleBtn = document.createElement("button");
+                toggleBtn.className = "secondary";
+                toggleBtn.textContent = user.blocked ? "Odblokuj" : "Zablokuj";
+                toggleBtn.onclick = () => userAction(`/api/admin/users/${user.id}/${user.blocked ? "unblock" : "block"}`, "POST");
+
+                const resetBtn = document.createElement("button");
+                resetBtn.className = "secondary";
+                resetBtn.textContent = "Reset hasła";
+                resetBtn.onclick = () => resetPassword(user.id, user.username);
+
+                const delBtn = document.createElement("button");
+                delBtn.className = "danger";
+                delBtn.textContent = "Usuń";
+                delBtn.onclick = () => {
+                    if (confirm(`Usunąć konto ${user.username}?`)) {
+                        userAction(`/api/admin/users/${user.id}`, "DELETE");
+                    }
+                };
+
+                wrap.append(toggleBtn, resetBtn, delBtn);
+                actionsTd.appendChild(wrap);
+            }
+            tr.appendChild(actionsTd);
+            usersBody.appendChild(tr);
+        });
+    }
+
+    async function userAction(url, method) {
+        const res = await fetch(url, { method });
+        const data = await res.json();
+        setMessage(data.message || "Gotowe.", res.ok ? "success" : "error");
+        await loadUsers();
+    }
+
+    async function resetPassword(id, username) {
+        const res = await fetch(`/api/admin/users/${id}/reset-password`, { method: "POST" });
+        const data = await res.json();
+        if (res.ok) {
+            setMessage(`Nowe hasło tymczasowe dla "${username}": ${data.temporaryPassword}`, "success");
+        } else {
+            setMessage(data.message || "Błąd resetu hasła.", "error");
+        }
+        await loadUsers();
+    }
+
+    document.getElementById("createUserForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const username = document.getElementById("newUsername").value.trim();
+        const initialPassword = document.getElementById("initialPassword").value;
+
+        const res = await fetch("/api/admin/users", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, initialPassword })
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+            event.target.reset();
+            setMessage(`Utworzono konto "${data.username}".`, "success");
+            await loadUsers();
+        } else {
+            setMessage(data.message || "Nie udało się utworzyć konta.", "error");
+        }
+    });
+
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+        await fetch("/api/auth/logout", { method: "POST" });
+        window.location.href = "/";
+    });
+
+    loadUsers();
+</script>
+</body>
+</html>

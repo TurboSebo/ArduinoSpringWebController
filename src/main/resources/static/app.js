@@ -5,6 +5,15 @@ let connected = false;
 async function request(path, options = {}) {
     const response = await fetch(api + path, options);
     const data = await response.json().catch(() => ({}));
+
+    if (response.status === 401) {
+        window.location.href = "/";
+        return new Promise(() => {});
+    }
+    if (response.status === 403 && data.code === "PASSWORD_CHANGE_REQUIRED") {
+        window.location.href = "/change-password.html";
+        return new Promise(() => {});
+    }
     if (!response.ok) throw new Error(data.message || `Żądanie zakończone błędem (${response.status})`);
     return data;
 }
@@ -71,12 +80,14 @@ async function setLed(state) {
 $("refreshButton").addEventListener("click", loadPorts);
 $("portSelect").addEventListener("change", () => { $("connectButton").disabled = connected || !$("portSelect").value; });
 $("connectButton").addEventListener("click", async () => {
+    $("connectButton").disabled = true;
+    showMessage($("connectionMessage"), "Łączenie z urządzeniem…");
     try {
         const data = await request(`/connect?port=${encodeURIComponent($("portSelect").value)}`, { method: "POST" });
         showMessage($("connectionMessage"), `Połączono z ${data.port}.`, "success");
-        await refreshStatus();
     } catch (error) {
         showMessage($("connectionMessage"), error.message, "error");
+    } finally {
         await refreshStatus();
     }
 });
@@ -91,6 +102,21 @@ $("disconnectButton").addEventListener("click", async () => {
 });
 $("ledOnButton").addEventListener("click", () => setLed(1));
 $("ledOffButton").addEventListener("click", () => setLed(0));
+
+fetch("/api/auth/me").then(r => r.ok ? r.json() : null).then(user => {
+    const adminLink = $("adminLink");
+    if (adminLink && user && user.role === "ADMINISTRATOR") {
+        adminLink.style.display = "inline-block";
+    }
+});
+
+const logoutButton = $("logoutButton");
+if (logoutButton) {
+    logoutButton.addEventListener("click", async () => {
+        await fetch("/api/auth/logout", { method: "POST" });
+        window.location.href = "/";
+    });
+}
 
 loadPorts();
 refreshStatus();
