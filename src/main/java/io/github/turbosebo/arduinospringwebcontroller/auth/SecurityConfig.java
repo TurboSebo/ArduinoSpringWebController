@@ -30,8 +30,8 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    ForcePasswordChangeFilter forcePasswordChangeFilter) throws Exception {
         http
-                // Na etap zaliczenia wyłączamy CSRF pod proste wywołania fetch() z JS;
-                // pod magisterkę można łatwo przełączyć na CookieCsrfTokenRepository.withHttpOnlyFalse()
+
+                // Na razie wystarczy wyłączone CSRF pod proste wywołania fetch() z JS do pracy magisterskiej można łatwo przełączyć na CookieCsrfTokenRepository.withHttpOnlyFalse()
                 .csrf(csrf -> csrf.disable())
                 // Wymagane, żeby konsola H2 działała w ramce <iframe>
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))

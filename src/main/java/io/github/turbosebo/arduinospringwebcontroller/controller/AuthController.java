@@ -39,7 +39,7 @@ public class AuthController {
     }
 
     public record LoginRequest(String username, String password) {}
-    public record ChangePasswordRequest(String temporaryPassword, String newPassword) {}
+    public record ChangePasswordRequest(String currentPassword, String newPassword) {}
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest body,
@@ -98,9 +98,9 @@ public class AuthController {
         }
         try {
             UserAccount user = userRepository.findByUsernameIgnoreCase(authentication.getName()).orElseThrow();
-            AuthenticationService.Account updated = authenticationService.changeTemporaryPassword(
+            AuthenticationService.Account updated = authenticationService.changePassword(
                     user.getId(),
-                    body.temporaryPassword(),
+                    body.currentPassword(),
                     body.newPassword()
             );
             return ResponseEntity.ok(updated);

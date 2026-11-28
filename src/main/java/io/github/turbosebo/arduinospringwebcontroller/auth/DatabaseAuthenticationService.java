@@ -97,20 +97,20 @@ public class DatabaseAuthenticationService implements AuthenticationService {
     }
 
     @Override
-    public Account changeTemporaryPassword(long accountId, String temporaryPassword, String newPassword) {
+    public Account changePassword(long accountId, String currentPassword, String newPassword) {
         UserAccount user = findByIdOrThrow(accountId);
 
         if (user.isBlocked()) {
             throw new IllegalStateException("Konto jest zablokowane.");
         }
-        if (!passwordEncoder.matches(temporaryPassword, user.getPasswordHash())) {
-            throw new IllegalArgumentException("Obecne hasło tymczasowe jest nieprawidłowe.");
+        if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            throw new IllegalArgumentException("Obecne hasło jest nieprawidłowe.");
         }
         if (newPassword == null || newPassword.length() < MIN_PASSWORD_LENGTH) {
             throw new IllegalArgumentException("Nowe hasło musi mieć co najmniej " + MIN_PASSWORD_LENGTH + " znaków.");
         }
         if (passwordEncoder.matches(newPassword, user.getPasswordHash())) {
-            throw new IllegalArgumentException("Nowe hasło musi różnić się od tymczasowego.");
+            throw new IllegalArgumentException("Nowe hasło musi różnić się od obecnego.");
         }
 
         user.setPasswordHash(passwordEncoder.encode(newPassword));

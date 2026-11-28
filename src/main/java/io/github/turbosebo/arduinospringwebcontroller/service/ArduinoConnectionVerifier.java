@@ -80,7 +80,7 @@ public class ArduinoConnectionVerifier {
             System.err.println(errorMsg);
             success = false;
         } finally {
-            // Zamykamy strumienie i port TYLKO jeśli weryfikacja się NIE powiodła.
+            // Zamyka strumienie i port TYLKO jeśli weryfikacja się NIE powiodła.
             // Jeśli się powiodła -> zostawiamy otwarte dla ArduinoCommunicator!
             if (!success) {
                 try {
