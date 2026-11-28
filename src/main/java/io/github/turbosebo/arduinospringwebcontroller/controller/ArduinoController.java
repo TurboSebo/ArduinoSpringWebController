@@ -75,14 +75,26 @@ public class ArduinoController {
         long startTime = System.nanoTime();
         try {
             arduinoService.setLedState(state == 1);
-            // Daj wątkowi nasłuchującemu czas na odebranie odpowiedzi z portu szeregowego.
-            Thread.sleep(15);
+
+            // Czekanie na właściwą odpowiedź (max 500 ms) zamiast stałego sleep(15)
+            String expected = state == 1 ? "OK:LED_ON" : "OK:LED_OFF";
+            long deadline = System.nanoTime() + 500_000_000L;
+            while (!expected.equals(arduinoService.getLastReceivedMessage())
+                    && System.nanoTime() < deadline) {
+                Thread.sleep(5);
+            }
             double durationMs = (System.nanoTime() - startTime) / 1_000_000.0;
 
+            if (!expected.equals(arduinoService.getLastReceivedMessage())) {
+                return ResponseEntity.status(504).body(Map.of(
+                        "status", "ERROR",
+                        "message", "Arduino nie potwierdziło komendy."
+                ));
+            }
             return ResponseEntity.ok(Map.of(
                     "status", "SUCCESS",
                     "ledState", state,
-                    "deviceReply", arduinoService.getLastReceivedMessage(),
+                    "deviceReply", expected,
                     "backendTimeMs", durationMs
             ));
         } catch (Exception e) {
